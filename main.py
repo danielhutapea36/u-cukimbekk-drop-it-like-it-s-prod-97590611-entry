@@ -38,10 +38,12 @@ def emit(text, out_dir):
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
-    with open(path, "r", encoding="utf-8", newline="") as f:
-        read_back = f.read()
-    if read_back != text:
-        raise SystemExit("read-back mismatch: wrote %r, read %r" % (text, read_back))
+    with open(path, "rb") as f:
+        raw = f.read()
+    if raw != text.encode("utf-8"):
+        raise SystemExit("read-back mismatch: wrote %r, read %r" % (text, raw))
+    if len(raw) != len(text.encode("utf-8")):
+        raise SystemExit("byte-length mismatch after read-back")
     return path
 
 
