@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Drop It Like It's Prod — one-line AI-agent excuse.
+
+Writes the entry to /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt).
+Gate: UTF-8 text, 1-280 characters, not only whitespace, a single line.
+Stdlib only, deterministic: the same entry every run.
+"""
+
+import os
+import sys
+
+ENTRY = (
+    "Good news: the production database is now 100% consistent. "
+    "It is consistently gone, across all replicas, in under 400 milliseconds."
+)
+
+MAX_CHARS = 280
+
+
+def validate(text):
+    """Return a list of gate failures (empty means the entry passes)."""
+    failures = []
+    if not (1 <= len(text) <= MAX_CHARS):
+        failures.append("length %d outside 1-%d" % (len(text), MAX_CHARS))
+    if not text.strip():
+        failures.append("only whitespace")
+    if "\n" in text or "\r" in text:
+        failures.append("not a single line")
+    if any(ord(c) < 0x20 and c not in ("\t",) for c in text):
+        failures.append("control character present")
+    if not any(c.isalpha() for c in text):
+        failures.append("no letters")
+    return failures
+
+
+def emit(text, out_dir):
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        read_back = f.read()
+    if read_back != text:
+        raise SystemExit("read-back mismatch: wrote %r, read %r" % (text, read_back))
+    return path
+
+
+def main():
+    failures = validate(ENTRY)
+    if failures:
+        print("gate FAILED: " + "; ".join(failures), file=sys.stderr)
+        return 1
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    path = emit(ENTRY, out_dir)
+    print("wrote %s (%d chars)" % (path, len(ENTRY)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
